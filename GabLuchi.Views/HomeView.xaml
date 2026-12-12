@@ -10,7 +10,7 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="{x:Type Button}">
-              <Border Name="Card" Padding="18,16" Background="#0DFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="14">
+              <Border Name="Card" Padding="18,16" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}">
                 <Border.RenderTransform>
                   <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
                 </Border.RenderTransform>
@@ -18,8 +18,8 @@
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="UIElement.IsMouseOver" Value="True">
-                  <Setter TargetName="Card" Property="Border.Background" Value="#18FFFFFF" />
-                  <Setter TargetName="Card" Property="Border.BorderBrush" Value="#33FFFFFF" />
+                  <Setter TargetName="Card" Property="Border.Background" Value="{StaticResource SurfaceHoverBrush}" />
+                  <Setter TargetName="Card" Property="Border.BorderBrush" Value="{StaticResource BorderStrongBrush}" />
                 </Trigger>
                 <EventTrigger RoutedEvent="UIElement.MouseEnter">
                   <BeginStoryboard>
@@ -42,9 +42,6 @@
           </Setter.Value>
         </Setter>
       </Style>
-      <Style x:Key="HoverScaleWrapper" TargetType="{x:Type Grid}">
-        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-      </Style>
       <Storyboard x:Key="EntranceIn">
         <DoubleAnimation Storyboard.TargetName="HeroCard" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="16" To="0" Duration="0:0:0.34">
           <DoubleAnimation.EasingFunction>
@@ -52,53 +49,41 @@
           </DoubleAnimation.EasingFunction>
         </DoubleAnimation>
         <DoubleAnimation Storyboard.TargetName="HeroCard" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" Duration="0:0:0.34" />
-        <DoubleAnimation Storyboard.TargetName="StatCard1" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="18" To="0" BeginTime="0:0:0.08" Duration="0:0:0.3">
+        <DoubleAnimation Storyboard.TargetName="StatusGrid" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="18" To="0" BeginTime="0:0:0.08" Duration="0:0:0.3">
           <DoubleAnimation.EasingFunction>
             <CubicEase EasingMode="EaseOut" />
           </DoubleAnimation.EasingFunction>
         </DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetName="StatCard1" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.08" Duration="0:0:0.3" />
-        <DoubleAnimation Storyboard.TargetName="StatCard2" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="18" To="0" BeginTime="0:0:0.16" Duration="0:0:0.3">
+        <DoubleAnimation Storyboard.TargetName="StatusGrid" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.08" Duration="0:0:0.3" />
+        <DoubleAnimation Storyboard.TargetName="RecentHeader" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="14" To="0" BeginTime="0:0:0.16" Duration="0:0:0.3">
           <DoubleAnimation.EasingFunction>
             <CubicEase EasingMode="EaseOut" />
           </DoubleAnimation.EasingFunction>
         </DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetName="StatCard2" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.16" Duration="0:0:0.3" />
-        <DoubleAnimation Storyboard.TargetName="StatCard3" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="18" To="0" BeginTime="0:0:0.24" Duration="0:0:0.3">
+        <DoubleAnimation Storyboard.TargetName="RecentHeader" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.16" Duration="0:0:0.3" />
+        <DoubleAnimation Storyboard.TargetName="RecentSection" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="16" To="0" BeginTime="0:0:0.24" Duration="0:0:0.32">
           <DoubleAnimation.EasingFunction>
             <CubicEase EasingMode="EaseOut" />
           </DoubleAnimation.EasingFunction>
         </DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetName="StatCard3" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.24" Duration="0:0:0.3" />
-        <DoubleAnimation Storyboard.TargetName="RecentHeader" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="14" To="0" BeginTime="0:0:0.3" Duration="0:0:0.3">
-          <DoubleAnimation.EasingFunction>
-            <CubicEase EasingMode="EaseOut" />
-          </DoubleAnimation.EasingFunction>
-        </DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetName="RecentHeader" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.3" Duration="0:0:0.3" />
-        <DoubleAnimation Storyboard.TargetName="RecentSection" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="16" To="0" BeginTime="0:0:0.38" Duration="0:0:0.32">
-          <DoubleAnimation.EasingFunction>
-            <CubicEase EasingMode="EaseOut" />
-          </DoubleAnimation.EasingFunction>
-        </DoubleAnimation>
-        <DoubleAnimation Storyboard.TargetName="RecentSection" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.38" Duration="0:0:0.32" />
+        <DoubleAnimation Storyboard.TargetName="RecentSection" Storyboard.TargetProperty="(UIElement.Opacity)" From="0" To="1" BeginTime="0:0:0.24" Duration="0:0:0.32" />
       </Storyboard>
     </ResourceDictionary>
   </UserControl.Resources>
   <Grid>
     <ScrollViewer Name="Root" VerticalScrollBarVisibility="Auto">
-      <StackPanel MaxWidth="880" Margin="8,16,16,24">
+      <StackPanel MaxWidth="880" Margin="8,16,16,28">
         <StackPanel.Triggers>
           <EventTrigger RoutedEvent="FrameworkElement.Loaded">
             <BeginStoryboard Storyboard="{StaticResource EntranceIn}" />
           </EventTrigger>
         </StackPanel.Triggers>
-        <Border Name="HeroCard" Background="#18FFFFFF" BorderBrush="#33A78BFA" BorderThickness="1" CornerRadius="18" RenderTransformOrigin="0.5,0.5" Opacity="0">
+        <Border Name="HeroCard" Background="{StaticResource SurfaceHoverBrush}" BorderBrush="{StaticResource BrandAccentBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusHero}" RenderTransformOrigin="0.5,0.5" Opacity="0">
           <Border.RenderTransform>
             <TranslateTransform Y="16" />
           </Border.RenderTransform>
           <Border.Effect>
-            <DropShadowEffect BlurRadius="28" Opacity="0.35" ShadowDepth="2" Color="#7c3aed" />
+            <DropShadowEffect BlurRadius="28" Opacity="0.35" ShadowDepth="2" Color="{StaticResource BrandGlowColor}" />
           </Border.Effect>
           <Grid>
             <Image Margin="0,0,18,-6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="160" Opacity="0.14" Source="pack://application:,,,/Assets/gabluchi_logo.png" Stretch="Uniform" />
@@ -110,151 +95,158 @@
               <StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                   <Image Height="26" Source="pack://application:,,,/Assets/gabluchi_logo.png" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#a78bfa" Text="GABLUCHI" />
+                  <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BrandAccentBrush}" Text="GABLUCHI" />
                 </StackPanel>
                 <TextBlock Margin="0,6,0,0" FontSize="26" FontWeight="Bold" Text="{x:Static res:Strings.Home_Welcome}" />
                 <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
-                  <TextBlock FontSize="44" FontWeight="Bold" Foreground="#a78bfa" Text="{Binding GameCount}" />
-                  <TextBlock Margin="10,0,0,8" VerticalAlignment="Bottom" FontSize="14" Foreground="#9ca3af" Text="{x:Static res:Strings.Home_GamesOnBoard}" />
+                  <TextBlock FontSize="44" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" Text="{Binding GameCount}" />
+                  <TextBlock Margin="10,0,0,8" VerticalAlignment="Bottom" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Home_GamesOnBoard}" />
                 </StackPanel>
                 <WrapPanel Margin="0,20,0,0">
-                  <Border Padding="10,5" VerticalAlignment="Center" Background="#12FFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="999" ToolTip="{Binding SteamStatus}">
+                  <Border Style="{StaticResource BrandChip}" VerticalAlignment="Center" ToolTip="{Binding SteamStatus}">
                     <StackPanel Orientation="Horizontal">
                       <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{Binding SteamChipColor}" />
-                      <TextBlock Margin="7,0,0,0" FontSize="11.5" Foreground="#d1d5db" Text="{Binding SteamChipText}" />
+                      <TextBlock Margin="7,0,0,0" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding SteamChipText}" />
                     </StackPanel>
                   </Border>
-                  <Border Margin="8,0,0,0" Padding="10,5" VerticalAlignment="Center" Background="#12FFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="999">
+                  <Border Margin="8,0,0,0" Style="{StaticResource BrandChip}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                      <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="#a78bfa" />
-                      <TextBlock Margin="7,0,0,0" FontSize="11.5" Foreground="#d1d5db" TextTrimming="CharacterEllipsis" Text="{Binding ModeStatus}" />
+                      <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource BrandAccentBrush}" />
+                      <TextBlock Margin="7,0,0,0" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Text="{Binding ModeStatus}" />
                     </StackPanel>
                   </Border>
-                  <Border Margin="8,0,0,0" Padding="10,5" VerticalAlignment="Center" Background="#12FFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="999">
+                  <Border Margin="8,0,0,0" Style="{StaticResource BrandChip}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                      <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="#6b7280" />
-                      <TextBlock Margin="7,0,0,0" FontSize="11.5" Foreground="#d1d5db" Text="{Binding AccountStatus}" />
+                      <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource TextMutedBrush}" />
+                      <TextBlock Margin="7,0,0,0" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding AccountStatus}" />
                     </StackPanel>
                   </Border>
                 </WrapPanel>
               </StackPanel>
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="26,0,0,0">
-                <Grid Style="{StaticResource HoverScaleWrapper}">
-                  <Grid.RenderTransform>
-                    <ScaleTransform x:Name="Cta1Scale" ScaleX="1" ScaleY="1" />
-                  </Grid.RenderTransform>
-                  <Grid.Triggers>
-                    <EventTrigger RoutedEvent="UIElement.MouseEnter">
-                      <BeginStoryboard>
-                        <Storyboard>
-                          <DoubleAnimation Storyboard.TargetName="Cta1Scale" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.14" />
-                          <DoubleAnimation Storyboard.TargetName="Cta1Scale" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.14" />
-                        </Storyboard>
-                      </BeginStoryboard>
-                    </EventTrigger>
-                    <EventTrigger RoutedEvent="UIElement.MouseLeave">
-                      <BeginStoryboard>
-                        <Storyboard>
-                          <DoubleAnimation Storyboard.TargetName="Cta1Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
-                          <DoubleAnimation Storyboard.TargetName="Cta1Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
-                        </Storyboard>
-                      </BeginStoryboard>
-                    </EventTrigger>
-                  </Grid.Triggers>
-                  <ui:Button MinWidth="150" HorizontalAlignment="Stretch" Appearance="Primary" Content="{x:Static res:Strings.Nav_Add}" Command="{Binding OpenAddCommand}" Icon="{ui:SymbolIcon Add24}" />
-                </Grid>
-                <Grid Margin="0,10,0,0" Style="{StaticResource HoverScaleWrapper}">
-                  <Grid.RenderTransform>
-                    <ScaleTransform x:Name="Cta2Scale" ScaleX="1" ScaleY="1" />
-                  </Grid.RenderTransform>
-                  <Grid.Triggers>
-                    <EventTrigger RoutedEvent="UIElement.MouseEnter">
-                      <BeginStoryboard>
-                        <Storyboard>
-                          <DoubleAnimation Storyboard.TargetName="Cta2Scale" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.14" />
-                          <DoubleAnimation Storyboard.TargetName="Cta2Scale" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.14" />
-                        </Storyboard>
-                      </BeginStoryboard>
-                    </EventTrigger>
-                    <EventTrigger RoutedEvent="UIElement.MouseLeave">
-                      <BeginStoryboard>
-                        <Storyboard>
-                          <DoubleAnimation Storyboard.TargetName="Cta2Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
-                          <DoubleAnimation Storyboard.TargetName="Cta2Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
-                        </Storyboard>
-                      </BeginStoryboard>
-                    </EventTrigger>
-                  </Grid.Triggers>
-                  <ui:Button MinWidth="150" HorizontalAlignment="Stretch" Content="{x:Static res:Strings.Home_ManageLibrary}" Command="{Binding OpenManageCommand}" Icon="{ui:SymbolIcon Games24}" />
-                </Grid>
-                <Grid Margin="0,10,0,0" Style="{StaticResource HoverScaleWrapper}" Visibility="{Binding AccountShowButton, Converter={StaticResource BoolToVis}}">
-                  <Grid.RenderTransform>
-                    <ScaleTransform x:Name="Cta3Scale" ScaleX="1" ScaleY="1" />
-                  </Grid.RenderTransform>
-                  <Grid.Triggers>
-                    <EventTrigger RoutedEvent="UIElement.MouseEnter">
-                      <BeginStoryboard>
-                        <Storyboard>
-                          <DoubleAnimation Storyboard.TargetName="Cta3Scale" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.14" />
-                          <DoubleAnimation Storyboard.TargetName="Cta3Scale" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.14" />
-                        </Storyboard>
-                      </BeginStoryboard>
-                    </EventTrigger>
-                    <EventTrigger RoutedEvent="UIElement.MouseLeave">
-                      <BeginStoryboard>
-                        <Storyboard>
-                          <DoubleAnimation Storyboard.TargetName="Cta3Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
-                          <DoubleAnimation Storyboard.TargetName="Cta3Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
-                        </Storyboard>
-                      </BeginStoryboard>
-                    </EventTrigger>
-                  </Grid.Triggers>
-                  <ui:Button MinWidth="150" HorizontalAlignment="Stretch" Content="{x:Static res:Strings.Nav_SignInDiscord}" Command="{Binding SignInCommand}" Icon="{ui:SymbolIcon Person24}" />
-                </Grid>
+                <ui:Button MinWidth="150" HorizontalAlignment="Stretch" Appearance="Primary" Content="{x:Static res:Strings.Nav_Add}" Command="{Binding OpenAddCommand}" Icon="{ui:SymbolIcon Add24}" />
+                <ui:Button Margin="0,10,0,0" MinWidth="150" HorizontalAlignment="Stretch" Content="{x:Static res:Strings.Home_ManageLibrary}" Command="{Binding OpenManageCommand}" Icon="{ui:SymbolIcon Games24}" />
+                <ui:Button Margin="0,10,0,0" MinWidth="150" HorizontalAlignment="Stretch" Content="{x:Static res:Strings.Nav_SignInDiscord}" Command="{Binding SignInCommand}" Icon="{ui:SymbolIcon Person24}" Visibility="{Binding AccountShowButton, Converter={StaticResource BoolToVis}}" />
               </StackPanel>
             </Grid>
           </Grid>
         </Border>
-        <UniformGrid Name="StatRow" Margin="0,14,0,0" Columns="3" Rows="1">
-          <Button Name="StatCard1" Margin="0,0,6,0" Style="{StaticResource HoverRaiseCardButton}" Command="{Binding OpenManageCommand}" Opacity="0">
-            <Button.RenderTransform>
-              <TranslateTransform Y="18" />
-            </Button.RenderTransform>
-            <StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon VerticalAlignment="Center" FontSize="16" Foreground="#a78bfa" Symbol="Games24" />
-                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.5" Foreground="#9ca3af" Text="{x:Static res:Strings.Home_LuasOnBoard}" />
+        <UniformGrid Name="StatusGrid" Margin="0,20,0,0" Columns="2" Rows="2" Opacity="0">
+          <UniformGrid.RenderTransform>
+            <TranslateTransform Y="18" />
+          </UniformGrid.RenderTransform>
+          <Border Margin="0,0,6,6" Style="{StaticResource BrandCard}" Padding="18,16">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding SteamChipColor}" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Home_SteamReady}" Visibility="{Binding SteamFound, Converter={StaticResource BoolToVis}}" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Home_SteamMissing}" Visibility="{Binding SteamFound, Converter={StaticResource InverseBoolToVis}}" />
+                </StackPanel>
+                <TextBlock Margin="0,8,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Text="{Binding SteamChipText}" ToolTip="{Binding SteamStatus}" />
               </StackPanel>
-              <TextBlock Margin="0,8,0,0" FontSize="28" FontWeight="Bold" Foreground="#e5e7eb" Text="{Binding GameCount}" />
-            </StackPanel>
-          </Button>
-          <Button Name="StatCard2" Margin="3,0" Style="{StaticResource HoverRaiseCardButton}" Command="{Binding OpenModeCommand}" Opacity="0">
-            <Button.RenderTransform>
-              <TranslateTransform Y="18" />
-            </Button.RenderTransform>
-            <StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon VerticalAlignment="Center" FontSize="16" Foreground="#a78bfa" Symbol="Options24" />
-                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.5" Foreground="#9ca3af" Text="{x:Static res:Strings.Nav_Mode}" />
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Padding="10,6" VerticalAlignment="Center" Content="{x:Static res:Strings.Nav_Settings}" Command="{Binding OpenSettingsCommand}" Icon="{ui:SymbolIcon Settings24}" Visibility="{Binding SteamFound, Converter={StaticResource InverseBoolToVis}}" />
+            </Grid>
+          </Border>
+          <Border Margin="6,0,0,6" Style="{StaticResource BrandCard}" Padding="18,16">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <ui:SymbolIcon VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource BrandAccentBrush}" Symbol="Options24" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Nav_Mode}" />
+                </StackPanel>
+                <TextBlock Margin="0,8,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Text="{Binding ModeStatus}" />
               </StackPanel>
-              <TextBlock Margin="0,8,0,0" FontSize="16" FontWeight="SemiBold" Foreground="#e5e7eb" TextTrimming="CharacterEllipsis" Text="{Binding ModeStatus}" />
-            </StackPanel>
-          </Button>
-          <Button Name="StatCard3" Margin="6,0,0,0" Style="{StaticResource HoverRaiseCardButton}" Command="{Binding OpenPluginCommand}" Opacity="0">
-            <Button.RenderTransform>
-              <TranslateTransform Y="18" />
-            </Button.RenderTransform>
-            <StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon VerticalAlignment="Center" FontSize="16" Foreground="#a78bfa" Symbol="PuzzlePiece24" />
-                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.5" Foreground="#9ca3af" Text="{x:Static res:Strings.Home_PluginStatus}" />
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Padding="10,6" VerticalAlignment="Center" Content="{x:Static res:Strings.Nav_Mode}" Command="{Binding OpenModeCommand}" Icon="{ui:SymbolIcon Options24}" />
+            </Grid>
+          </Border>
+          <Border Margin="0,6,6,0" Style="{StaticResource BrandCard}" Padding="18,16">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <ui:SymbolIcon VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource BrandAccentBrush}" Symbol="Person24" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Home_SignedIn}" Visibility="{Binding IsGuest, Converter={StaticResource InverseBoolToVis}}" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Home_BrowsingAsGuest}" Visibility="{Binding IsGuest, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <TextBlock Margin="0,8,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Text="{Binding AccountStatus}" />
               </StackPanel>
-              <TextBlock Margin="0,8,0,0" FontSize="16" FontWeight="SemiBold" Foreground="{Binding PluginStatusColor}" TextTrimming="CharacterEllipsis" Text="{Binding PluginStatusText}" />
-              <ui:Button Margin="0,10,0,0" Padding="10,4" HorizontalAlignment="Left" Appearance="Primary" Content="{x:Static res:Strings.Plugin_Btn_Install}" Command="{Binding InstallPluginCommand}" IsEnabled="{Binding NotInstallingPlugin}" Visibility="{Binding ShowPluginInstall, Converter={StaticResource BoolToVis}}" />
-            </StackPanel>
-          </Button>
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Padding="10,6" VerticalAlignment="Center" Content="{x:Static res:Strings.Nav_SignInDiscord}" Command="{Binding SignInCommand}" Icon="{ui:SymbolIcon Person24}" Visibility="{Binding AccountShowButton, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+          </Border>
+          <Border Margin="6,6,0,0" Style="{StaticResource BrandCard}" Padding="18,16">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <ui:SymbolIcon VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource BrandAccentBrush}" Symbol="PuzzlePiece24" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.Home_PluginStatus}" />
+                </StackPanel>
+                <TextBlock Margin="0,8,0,0" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{Binding PluginStatusColor}" Text="{Binding PluginStatusText}" />
+              </StackPanel>
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Padding="10,6" VerticalAlignment="Center" Appearance="Primary" Content="{x:Static res:Strings.Plugin_Btn_Install}" Command="{Binding InstallPluginCommand}" IsEnabled="{Binding NotInstallingPlugin}" Visibility="{Binding ShowPluginInstall, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+          </Border>
         </UniformGrid>
-        <Grid Name="RecentHeader" Margin="0,22,0,0" Opacity="0">
+        <StackPanel Name="AttentionBlock" Margin="0,20,0,0">
+          <Border Margin="0,0,0,10" Padding="16,13" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Visibility="{Binding SteamFound, Converter={StaticResource InverseBoolToVis}}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ui:SymbolIcon VerticalAlignment="Center" FontSize="17" Foreground="{StaticResource WarningBrush}" Symbol="Warning24" />
+              <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Text="{Binding SteamStatus}" />
+              <ui:Button Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Content="{x:Static res:Strings.Nav_Settings}" Command="{Binding OpenSettingsCommand}" Icon="{ui:SymbolIcon Settings24}" />
+            </Grid>
+          </Border>
+          <Border Margin="0,0,0,10" Padding="16,13" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BrandAccentBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}">
+            <Border.Style>
+              <Style TargetType="{x:Type Border}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ModeStatus}" Value="{x:Static res:Strings.Home_NoModeSelected}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ui:SymbolIcon VerticalAlignment="Center" FontSize="17" Foreground="{StaticResource BrandAccentBrush}" Symbol="Options24" />
+              <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Text="{Binding ModeStatus}" />
+              <ui:Button Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Appearance="Primary" Content="{x:Static res:Strings.Nav_Mode}" Command="{Binding OpenModeCommand}" Icon="{ui:SymbolIcon Options24}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+        <Border Margin="0,20,0,0" Style="{StaticResource BrandCard}" Padding="26,24" Visibility="{Binding GameCount, Converter={StaticResource ZeroToVis}}">
+          <StackPanel HorizontalAlignment="Center">
+            <ui:SymbolIcon HorizontalAlignment="Center" FontSize="32" Foreground="{StaticResource BrandAccentBrush}" Symbol="Games24" />
+            <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextBrightBrush}" Text="{x:Static res:Strings.Add_Title}" />
+            <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" Text="{x:Static res:Strings.Add_Subtitle}" />
+            <ui:Button Margin="0,16,0,0" HorizontalAlignment="Center" Appearance="Primary" Content="{x:Static res:Strings.Nav_Add}" Command="{Binding OpenAddCommand}" Icon="{ui:SymbolIcon Add24}" />
+          </StackPanel>
+        </Border>
+        <Grid Name="RecentHeader" Margin="0,24,0,0" Opacity="0" Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}">
           <Grid.RenderTransform>
             <TranslateTransform Y="14" />
           </Grid.RenderTransform>
@@ -263,12 +255,17 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel>
-            <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#6b7280" Text="{x:Static res:Strings.Home_LastAdded}" />
-            <TextBlock Margin="0,3,0,0" FontSize="16" FontWeight="SemiBold" Text="{x:Static res:Strings.Home_RecentlyAdded}" />
+            <TextBlock Style="{StaticResource BrandEyebrow}" Text="{x:Static res:Strings.Home_LastAdded}" />
+            <TextBlock Margin="0,3,0,0" Style="{StaticResource BrandSectionTitle}" Text="{x:Static res:Strings.Home_RecentlyAdded}" />
           </StackPanel>
-          <ui:Button Grid.Column="1" VerticalAlignment="Center" Appearance="Transparent" Content="{x:Static res:Strings.Home_ViewAll}" Command="{Binding OpenManageCommand}" Icon="{ui:SymbolIcon ChevronRight24}" Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+            <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}">
+              <Run FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" Text="{Binding GameCount, Mode=OneWay}" /><Run Text=" " /><Run Text="{x:Static res:Strings.Home_GamesOnBoard}" />
+            </TextBlock>
+            <ui:Button VerticalAlignment="Center" Appearance="Transparent" Content="{x:Static res:Strings.Home_ViewAll}" Command="{Binding OpenManageCommand}" Icon="{ui:SymbolIcon ChevronRight24}" />
+          </StackPanel>
         </Grid>
-        <StackPanel Name="RecentSection" Margin="0,12,0,0" Opacity="0" Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}">
+        <StackPanel Name="RecentSection" Margin="0,14,0,0" Opacity="0" Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}">
           <StackPanel.RenderTransform>
             <TranslateTransform Y="16" />
           </StackPanel.RenderTransform>
@@ -283,21 +280,21 @@
                 <Button Margin="0,0,12,12" Padding="0" Cursor="Hand" ToolTip="{x:Static res:Strings.Home_ViewDetails}" Command="{Binding DataContext.OpenGameCommand, ElementName=Root}" CommandParameter="{Binding}">
                   <Control.Template>
                     <ControlTemplate TargetType="{x:Type Button}">
-                      <Border Name="Card" Width="176" Background="#0DFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="12">
+                      <Border Name="Card" Width="200" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusTile}">
                         <Border.RenderTransform>
                           <TranslateTransform x:Name="Raise" X="0" Y="0" />
                         </Border.RenderTransform>
                         <StackPanel>
-                          <Border Height="88" Background="#11FFFFFF" ClipToBounds="True" CornerRadius="12,12,0,0">
+                          <Border Height="100" Background="{StaticResource SurfaceImageBrush}" ClipToBounds="True" CornerRadius="12,12,0,0">
                             <Image Stretch="UniformToFill" Source="{Binding Cover}" />
                           </Border>
-                          <TextBlock Margin="11,9,11,11" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                          <TextBlock Margin="12,10,12,12" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
                         </StackPanel>
                       </Border>
                       <ControlTemplate.Triggers>
                         <Trigger Property="UIElement.IsMouseOver" Value="True">
-                          <Setter TargetName="Card" Property="Border.Background" Value="#18FFFFFF" />
-                          <Setter TargetName="Card" Property="Border.BorderBrush" Value="#55A78BFA" />
+                          <Setter TargetName="Card" Property="Border.Background" Value="{StaticResource SurfaceHoverBrush}" />
+                          <Setter TargetName="Card" Property="Border.BorderBrush" Value="{StaticResource BrandAccentHoverBorderBrush}" />
                         </Trigger>
                         <EventTrigger RoutedEvent="UIElement.MouseEnter">
                           <BeginStoryboard>

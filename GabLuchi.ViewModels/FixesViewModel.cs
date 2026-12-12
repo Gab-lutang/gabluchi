@@ -6,6 +6,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel.__Internals;
@@ -35,6 +37,14 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 	private readonly SettingsService settings;
 
 	private readonly AnalyticsService _analytics;
+
+	private readonly LicenseService licenseService;
+
+	private readonly WalftechFixService walftech;
+
+	private readonly HttpClient fixProxyHttp = DohHttp.CreateClient(TimeSpan.FromMinutes(5.0));
+
+	private static readonly string InterimDownloadsFolder = Path.Combine(Path.GetTempPath(), "GabLuchi", "downloads");
 
 	private List<FixGameCardVm> _allGames = new List<FixGameCardVm>();
 
@@ -290,7 +300,7 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 	[ExcludeFromCodeCoverage]
 	public IAsyncRelayCommand<FixItemVm> DownloadFixCommand => downloadFixCommand ?? (downloadFixCommand = new AsyncRelayCommand<FixItemVm>(DownloadFix));
 
-	public FixesViewModel(GabLuchiApiClient api, ManifestDownloader manifestDownloader, LuaInstaller installer, SteamService steam, SteamLibraryService library, CoverCache covers, ToastService toast, SettingsService settings, AnalyticsService analytics)
+	public FixesViewModel(GabLuchiApiClient api, ManifestDownloader manifestDownloader, LuaInstaller installer, SteamService steam, SteamLibraryService library, CoverCache covers, ToastService toast, SettingsService settings, AnalyticsService analytics, LicenseService licenseService, WalftechFixService walftech)
 	{
 		this.api = api;
 		this.manifestDownloader = manifestDownloader;
@@ -301,6 +311,8 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 		this.toast = toast;
 		this.settings = settings;
 		_analytics = analytics;
+		this.licenseService = licenseService;
+		this.walftech = walftech;
 		InitPageSize(settings.FixesPageSize);
 	}
 
@@ -326,14 +338,27 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 		base.IsLoading = true;
 		try
 		{
-			DenuvoListingsResponse denuvoListingsResponse = await api.GetDenuvoListingsAsync();
+			// lua.tools is the base catalog (1874 games, richer tags); Walftech's 52-game
+			// list rides along as a merge — new games get appended, shared games gain the
+			// extra fix rows and the walftech tag pills.
+			Task<DenuvoListingsResponse?> listingsTask = api.GetDenuvoListingsAsync();
+			Task<WalftechCatalogResponse?> walftechTask = walftech.GetCatalogAsync(force);
+			DenuvoListingsResponse denuvoListingsResponse = await listingsTask;
+			WalftechCatalogResponse walftechCatalog = await walftechTask;
 			if (denuvoListingsResponse == null)
 			{
 				base.EmptyMessage = Strings.Fixes_Err_Load;
 				return;
 			}
-			_allGames = denuvoListingsResponse.Games.Select((DenuvoGameListing g) => new FixGameCardVm(g)).ToList();
+			List<DenuvoGameListing> merged = denuvoListingsResponse.Games.ToList();
+			(List<DenuvoGameListing> ordered, List<DenuvoTag> walftechPills) = MergeWalftechGames(walftechCatalog, merged);
+			_allGames = ordered.Select((DenuvoGameListing g) => new FixGameCardVm(g)).ToList();
 			Tags.Clear();
+			// Walftech pills lead the row so the new filters are the first thing visible.
+			foreach (DenuvoTag tag in walftechPills)
+			{
+				Tags.Add(new TagPillVm(tag));
+			}
 			foreach (DenuvoTag tag in denuvoListingsResponse.Tags)
 			{
 				Tags.Add(new TagPillVm(tag));
@@ -352,6 +377,120 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 		{
 			base.IsLoading = false;
 		}
+	}
+
+	/// <summary>
+	/// Folds the Walftech catalog into the lua.tools game list with Walftech upfront: every
+	/// catalog game (shared or exclusive) leads the list in catalog order, the rest of the
+	/// lua.tools library follows untouched. Shared games keep their lua.tools identity but
+	/// gain the walftech fix count and tag ids so the pills filter both worlds. Returns the
+	/// ordered list plus the synthetic tag pills to add.
+	/// </summary>
+	private (List<DenuvoGameListing> Merged, List<DenuvoTag> Pills) MergeWalftechGames(WalftechCatalogResponse? catalog, List<DenuvoGameListing> luaGames)
+	{
+		List<DenuvoTag> pills = new List<DenuvoTag>();
+		if (catalog == null || catalog.Games.Count == 0)
+		{
+			return (luaGames, pills);
+		}
+		Dictionary<string, DenuvoGameListing> byAppId = new Dictionary<string, DenuvoGameListing>(StringComparer.Ordinal);
+		foreach (DenuvoGameListing g in luaGames)
+		{
+			byAppId[g.AppId] = g;
+		}
+		HashSet<string> seenTags = new HashSet<string>(StringComparer.Ordinal);
+		List<DenuvoGameListing> walftechFirst = new List<DenuvoGameListing>();
+		HashSet<string> walftechAppIds = new HashSet<string>(StringComparer.Ordinal);
+		foreach (WalftechGame wfGame in catalog.Games)
+		{
+			if (string.IsNullOrEmpty(wfGame.AppId))
+			{
+				continue;
+			}
+			List<WalftechFixEntry> available = wfGame.Fixes.Where((WalftechFixEntry f) => f.Available).ToList();
+			if (available.Count == 0)
+			{
+				continue;
+			}
+			List<DenuvoTag> wfTags = available.Select((WalftechFixEntry f) => WalftechTagFor(f.Tag)).DistinctBy((DenuvoTag t) => t.Id).ToList();
+			foreach (DenuvoTag t in wfTags)
+			{
+				if (seenTags.Add(t.Id))
+				{
+					pills.Add(t);
+				}
+			}
+			DenuvoGameListing listing;
+			if (byAppId.TryGetValue(wfGame.AppId, out DenuvoGameListing? existing))
+			{
+				existing.FixCount += available.Count;
+				foreach (DenuvoTag t in wfTags)
+				{
+					if (!existing.Tags.Any((DenuvoTag x) => x.Id == t.Id))
+					{
+						existing.Tags.Add(t);
+					}
+				}
+				listing = existing;
+			}
+			else
+			{
+				listing = new DenuvoGameListing
+				{
+					AppId = wfGame.AppId,
+					Name = (string.IsNullOrWhiteSpace(wfGame.Nombre) ? wfGame.AppId : wfGame.Nombre),
+					HeaderImage = wfGame.Imagen,
+					FixCount = available.Count,
+					Tags = wfTags
+				};
+				byAppId[wfGame.AppId] = listing;
+			}
+			walftechFirst.Add(listing);
+			walftechAppIds.Add(wfGame.AppId);
+		}
+		List<DenuvoGameListing> merged = new List<DenuvoGameListing>(walftechFirst);
+		foreach (DenuvoGameListing g in luaGames)
+		{
+			if (!walftechAppIds.Contains(g.AppId))
+			{
+				merged.Add(g);
+			}
+		}
+		return (merged, pills);
+	}
+
+	private static readonly DenuvoTag WalftechBypassTag = new DenuvoTag
+	{
+		Id = "wf-bypass",
+		Name = "Bypass",
+		Slug = "bypass",
+		Color = "#f59e0b"
+	};
+
+	private static readonly DenuvoTag WalftechOnlineTag = new DenuvoTag
+	{
+		Id = "wf-online",
+		Name = "Online",
+		Slug = "online",
+		Color = "#3b82f6"
+	};
+
+	private static readonly DenuvoTag WalftechOtherTag = new DenuvoTag
+	{
+		Id = "wf-other",
+		Name = "Other",
+		Slug = "other",
+		Color = "#9ca3af"
+	};
+
+	private static DenuvoTag WalftechTagFor(string? tag)
+	{
+		return tag switch
+		{
+			"bypass" => WalftechBypassTag,
+			"online" => WalftechOnlineTag,
+			_ => WalftechOtherTag
+		};
 	}
 
 	[RelayCommand]
@@ -427,12 +566,30 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 		IsLoadingFixes = true;
 		try
 		{
-			DenuvoFixesResponse denuvoFixesResponse = await api.GetDenuvoFixesAsync(game.AppId);
-			if (denuvoFixesResponse == null)
+			List<FixItemVm> rows = new List<FixItemVm>();
+			try
+			{
+				DenuvoFixesResponse denuvoFixesResponse = await api.GetDenuvoFixesAsync(game.AppId);
+				if (denuvoFixesResponse != null)
+				{
+					rows.AddRange(denuvoFixesResponse.Fixes.Select((DenuvoFix f) => new FixItemVm(f)));
+				}
+			}
+			catch
+			{
+				// lua.tools detail is best-effort: a Walftech-only game still opens.
+			}
+			// Walftech rows ride first — they are the preferred (free) download source.
+			WalftechGame wfGame = walftech.FindGame(game.AppId);
+			if (wfGame != null)
+			{
+				rows.InsertRange(0, wfGame.Fixes.Where((WalftechFixEntry f) => f.Available).Select((WalftechFixEntry f) => new FixItemVm(WalftechToDenuvoFix(f, game))));
+			}
+			_allFixes = rows;
+			if (_allFixes.Count == 0)
 			{
 				return;
 			}
-			_allFixes = denuvoFixesResponse.Fixes.Select((DenuvoFix f) => new FixItemVm(f)).ToList();
 			List<DenuvoTag> list = (from t in _allFixes.SelectMany((FixItemVm f) => f.Tags)
 				group t by t.Id into g
 				select g.First() into t
@@ -455,6 +612,29 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 		{
 			IsLoadingFixes = false;
 		}
+	}
+
+	/// <summary>
+	/// Projects a Walftech catalog entry into the shared fix-row shape. HasManifest is set
+	/// unconditionally: every Walftech game ships a keyed lua bundle on the same S3 the
+	/// manifest chain already walks, so the manifest button is honest for these rows —
+	/// including games lua.tools has never heard of.
+	/// </summary>
+	private static DenuvoFix WalftechToDenuvoFix(WalftechFixEntry f, FixGameCardVm game)
+	{
+		string? description = !string.IsNullOrWhiteSpace(f.Instructions) ? f.Instructions
+			: (!string.IsNullOrWhiteSpace(f.Description) ? f.Description : null);
+		return new DenuvoFix
+		{
+			Id = f.Id,
+			Title = (!string.IsNullOrWhiteSpace(f.Title) ? f.Title : (f.File ?? game.Name)),
+			Description = description,
+			Tags = new List<DenuvoTag> { WalftechTagFor(f.Tag) },
+			HasManifest = true,
+			HasFix = true,
+			FixFilename = f.File,
+			CreatedAt = f.UpdatedAt
+		};
 	}
 
 	[RelayCommand]
@@ -541,10 +721,9 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 			}
 			else
 			{
-				// Fix files were only ever served by the dead upstream: ApplyFix extracts a zip of
-				// patched files straight into the game folder, which no manifest source provides.
-				// The local repository checked above remains the way fixes reach this machine.
-				throw new ApiException("No remote source serves fix files anymore — only fixes in the local repository can be applied.");
+				// Fix ladder: local repo cache → Walftech's free API (PoW chain, no license)
+				// → LO's license proxy last, which only ever sees lua.tools fix UUIDs.
+				file = await DownloadFixLadderAsync(game, fix, fallbackName, appId, progress);
 			}
 			if (slot == "manifest")
 			{
@@ -568,6 +747,65 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 			IsBusy = false;
 			IsProgressIndeterminate = false;
 		}
+	}
+
+	/// <summary>
+	/// Walks the fix sources for one appid: Walftech first (free, PoW chain, cached into the
+	/// local repo on success), then LO's license proxy — but only for lua.tools fix UUIDs,
+	/// since a Walftech local_* id means nothing to the worker. A Walftech-only game whose
+	/// download failed therefore surfaces the Walftech error instead of a pointless proxy hop.
+	/// </summary>
+	private async Task<DownloadedFile> DownloadFixLadderAsync(FixGameCardVm game, FixItemVm fix, string fallbackName, long appId, IProgress<double?> progress)
+	{
+		ApiException? walftechError = null;
+		if (walftech.FindGame(game.AppId) == null)
+		{
+			// Catalog missed at load time (site down, challenged): give it one fresh try
+			// now that a download is actually wanted.
+			await walftech.GetCatalogAsync();
+		}
+		WalftechGame wfGame = walftech.FindGame(game.AppId);
+		if (wfGame != null)
+		{
+			string? wfFixId = fix.Id.StartsWith("local_", StringComparison.Ordinal)
+				? fix.Id
+				: wfGame.Fixes.Where((WalftechFixEntry f) => f.Available).Select((WalftechFixEntry f) => f.Id).FirstOrDefault();
+			if (wfFixId != null)
+			{
+				try
+				{
+					DownloadedFile walftechFile = await walftech.DownloadFixAsync(game.AppId, wfFixId, progress);
+					try
+					{
+						FixRepository.Save(game.AppId, "fix", walftechFile.FilePath);
+					}
+					catch
+					{
+						// A full disk or locked repo must not discard a good download.
+					}
+					_ = _analytics.TrackGameFetchAsync(appId, game.Name ?? "", "walftech");
+					return walftechFile;
+				}
+				catch (Exception ex)
+				{
+					walftechError = (ex as ApiException) ?? new ApiException("Walftech fix download failed: " + ex.Message);
+				}
+			}
+		}
+		if (fix.Id.StartsWith("local_", StringComparison.Ordinal))
+		{
+			throw walftechError ?? new ApiException("The fix download failed.");
+		}
+		// Fix zips come from LO's license-gated proxy; the lua.tools session lives only on
+		// the worker, never in this binary. Clearing FixProxyBase restores local-only.
+		string proxyBase = Config.FixProxyBase;
+		string licenseToken = licenseService.Token;
+		if (string.IsNullOrWhiteSpace(proxyBase) || string.IsNullOrEmpty(licenseToken))
+		{
+			throw walftechError ?? new ApiException("Fix downloads need a licensed GabLuchi account and a configured fix proxy.");
+		}
+		string proxyUrl = proxyBase.TrimEnd('/') + "/fix?id=" + Uri.EscapeDataString(fix.Id) + "&slot=fix";
+		return await DownloadViaProxyAsync(proxyUrl, licenseToken, fallbackName, progress);
 	}
 
 	private void InstallManifest(DownloadedFile file, long appId, string gameName)
@@ -628,6 +866,53 @@ public class FixesViewModel : PagedListViewModel<FixGameCardVm>
 		{
 			DeleteStaged(file.FilePath);
 		}
+	}
+
+	private async Task<DownloadedFile> DownloadViaProxyAsync(string proxyUrl, string license, string fallbackName, IProgress<double?>? progress, CancellationToken ct = default)
+	{
+		using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, proxyUrl);
+		request.Headers.TryAddWithoutValidation("X-GabLuchi-License", license);
+		using HttpResponseMessage res = await fixProxyHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+		if (!res.IsSuccessStatusCode)
+		{
+			string serverError = null;
+			try
+			{
+				serverError = await res.Content.ReadAsStringAsync(ct);
+			}
+			catch
+			{
+			}
+			throw new ApiException((serverError != null && serverError.Trim().Length != 0) ? ("The fix proxy refused the request: " + serverError.Trim()) : "The fix proxy refused the request.", res.StatusCode);
+		}
+		string fileName = res.Content.Headers.ContentDisposition?.FileName?.Trim('"') ?? fallbackName;
+		foreach (char invalid in Path.GetInvalidFileNameChars())
+		{
+			fileName = fileName.Replace(invalid, '_');
+		}
+		Directory.CreateDirectory(InterimDownloadsFolder);
+		string filePath = Path.Combine(InterimDownloadsFolder, fileName);
+		long? total = res.Content.Headers.ContentLength;
+		await using (Stream src = await res.Content.ReadAsStreamAsync(ct))
+		{
+			await using (FileStream dst = File.Create(filePath))
+			{
+				byte[] buffer = new byte[81920];
+				long written = 0L;
+				while (true)
+				{
+					int read = await src.ReadAsync(buffer, ct);
+					if (read <= 0)
+					{
+						break;
+					}
+					await dst.WriteAsync(buffer.AsMemory(0, read), ct);
+					written += read;
+					progress?.Report(((total.HasValue && total.GetValueOrDefault() > 0) ? new double?((double)written / (double)total.Value) : ((double?)null)));
+				}
+			}
+		}
+		return new DownloadedFile(filePath, fileName);
 	}
 
 	private static void DeleteStaged(string path)

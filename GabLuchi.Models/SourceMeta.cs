@@ -16,6 +16,7 @@ public static class SourceMeta
 	// from hubcapmanifest.com, which SettingsViewModel.OpenHubcap opens directly.
 	public static readonly Dictionary<string, Meta> All = new Dictionary<string, Meta>
 	{
+		["Walftech"] = new Meta(null),
 		["Ryuu"] = new Meta(null),
 		["Sushi"] = new Meta(null),
 		["Sadie (Morrenus)"] = new Meta("Sadie (Hubcap)", RequiresUserKey: true),

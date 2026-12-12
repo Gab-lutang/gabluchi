@@ -55,6 +55,8 @@ public static class Config
 
 	public static string KeyCheckerBase => Get("KeyCheckerBase", "https://gabluchi-proxy.freestuffsyeah65.workers.dev");
 
+	public static string FixProxyBase => Get("FixProxyBase", "https://gabluchi-fix-proxy.freestuffsyeah65.workers.dev");
+
 	public static string DiscordInviteUrl => Get("DiscordInviteUrl", "");
 
 	public static string DiscordClientId => Get("DiscordClientId", "1535479561158918216");

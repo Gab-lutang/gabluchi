@@ -5,6 +5,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ui:ThemesDictionary Theme="Dark" />
         <ui:ControlsDictionary />
+        <ResourceDictionary Source="GabLuchi.Views/Theme/Brand.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
       <local:NullToCollapsedConverter x:Key="NullToCollapsed" />

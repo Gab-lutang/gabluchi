@@ -108,12 +108,12 @@ public class HttpServerService : IHostedService
 		// Two of these used to point at the same dead host (167.235.229.108), which made the status
 		// page claim coverage it did not have. The list now names the real endpoints only, and drops
 		// 167 entirely: its /<appid> file route stopped serving every appid in Sep 2026, so advertising
-		// it here would report "up" for a source that cannot produce a file.
+		// it here would report "up" for a source that cannot produce a file. luagen and Sushi are
+		// gone for the same reason (connection refused / 404 on every AppID).
 		_apiSources = new List<ApiSource>
 		{
-			new ApiSource(ManifestDownloader.MirrorSourceName, AppConfig.ManifestsMirrorBaseUrl + "/<appid>.zip", 200),
-			new ApiSource(ManifestDownloader.KeylessSourceName, "https://api.luagen.revobd.club/<appid>.zip", 200),
-			new ApiSource("Sushi", "https://raw.githubusercontent.com/sushi-dev55-alt/sushitools-games-repo-alt/refs/heads/main/<appid>.zip", 200)
+			new ApiSource(ManifestDownloader.WalftechSourceName, ManifestDownloader.WalftechProxyTemplate, 200, false, ManifestDownloader.WalftechHeaders),
+			new ApiSource(ManifestDownloader.MirrorSourceName, AppConfig.ManifestsMirrorBaseUrl + "/<appid>.zip", 200)
 		};
 	}
 

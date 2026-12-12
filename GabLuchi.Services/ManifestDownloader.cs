@@ -102,26 +102,46 @@ public class ManifestDownloader
 		return _sources?.FirstOrDefault((ApiSource s) => string.Equals(s.Name, source, StringComparison.OrdinalIgnoreCase));
 	}
 
+	/// <summary>One entry of <see cref="DirectChain"/>: a URL template plus the headers it must carry.</summary>
+	private sealed record ChainSource(string Name, string UrlTemplate, IReadOnlyDictionary<string, string>? Headers = null);
+
 	/// <summary>
-	/// Every downloadable source, cheapest and least rate-limited first: plain URL templates with
-	/// optional placeholders, fetched directly — no gate, no metered hop, nothing in between.
+	/// Walftech's open download proxy. It serves the same per-game bundle their generator page
+	/// produces — keyed <c>&lt;appid&gt;.lua</c> plus every pinned <c>&lt;depot&gt;_&lt;gid&gt;.manifest</c>
+	/// in one flat zip — for any AppID that has an S3 object, and answers an unknown AppID with a
+	/// clean 404 the walk below treats as a miss. The gate in front of it is a matching browser
+	/// fingerprint: a Chrome User-Agent AND the exact generator-page Referer, or it 403s.
 	/// </summary>
-	private static readonly (string Name, string UrlTemplate)[] DirectChain =
+	public const string WalftechProxyTemplate = "https://walftech.com/proxy.php?url=https://steamgames554.s3.us-east-1.amazonaws.com/" + AppIdToken + ".zip";
+
+	public static readonly IReadOnlyDictionary<string, string> WalftechHeaders = new Dictionary<string, string>(StringComparer.Ordinal)
+	{
+		["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+		["Referer"] = "https://walftech.com/generator.html"
+	};
+
+	/// <summary>
+	/// Every downloadable source, fullest answer first: plain URL templates with optional
+	/// placeholders and optional per-source headers, fetched directly — no gate, no metered hop,
+	/// nothing in between.
+	/// </summary>
+	private static readonly ChainSource[] DirectChain =
 	[
-		(MirrorSourceName, AppConfig.ManifestsMirrorBaseUrl + "/" + AppIdToken + ".zip"),
-		(KeylessSourceName, "https://api.luagen.revobd.club/" + AppIdToken + ".zip"),
+		// Full bundle: keyed lua AND the manifest files themselves, so a hit here fills depotcache
+		// in one request and the pre-cache pass has nothing left to download.
+		new ChainSource(WalftechSourceName, WalftechProxyTemplate, WalftechHeaders),
+		new ChainSource(MirrorSourceName, AppConfig.ManifestsMirrorBaseUrl + "/" + AppIdToken + ".zip"),
 		// ManifestHub stores keyed zips per AppID (including 2025+ releases the bulk repos miss).
 		// Plain AppIDs are refused, so the link carries the ciphered token instead, and the host
 		// rate-limits bursts to roughly one request per 8 seconds: WaitManifestHubSlotAsync spaces
 		// our own hits. src=0 and src=3 are two independent snapshots of the same library, kept as
 		// consecutive entries so one snapshot going stale does not cost the install.
-		("ManifestHub", "https://api.manifesthub.uk/download?id=" + EncodedIdToken + "&src=0"),
-		("ManifestHub (alt snapshot)", "https://api.manifesthub.uk/download?id=" + EncodedIdToken + "&src=3"),
+		new ChainSource("ManifestHub", "https://api.manifesthub.uk/download?id=" + EncodedIdToken + "&src=0"),
+		new ChainSource("ManifestHub (alt snapshot)", "https://api.manifesthub.uk/download?id=" + EncodedIdToken + "&src=3"),
 		// Keyed zip per branch on GitHub, verified for current 2025+ releases. Its snapshot lags
 		// ManifestHub slightly, so it rides behind it, but it carries no rate limit and no cipher
 		// — a plain GET that simply 404s when the branch does not exist.
-		("EQhub", "https://codeload.github.com/CreeperKing3532/EQhub/zip/refs/heads/" + AppIdToken),
-		("Sushi", "https://raw.githubusercontent.com/sushi-dev55-alt/sushitools-games-repo-alt/refs/heads/main/" + AppIdToken + ".zip")
+		new ChainSource("EQhub", "https://codeload.github.com/CreeperKing3532/EQhub/zip/refs/heads/" + AppIdToken)
 	];
 
 	/// <summary>Host-wide pacing for ManifestHub: its edge 429s anything tighter than roughly 8 seconds.</summary>
@@ -153,11 +173,12 @@ public class ManifestDownloader
 	}
 
 	/// <summary>
-	/// One source attempt: pacing slot, optional auth, a single retry after a burst-limit answer,
-	/// then keyed validation. Returns the file on a real hit and null on any miss — a miss is a
-	/// normal outcome the caller walks away from, never an exception that aborts the walk.
+	/// One source attempt: pacing slot, optional auth, optional per-source headers, a single retry
+	/// after a burst-limit answer, then keyed validation. Returns the file on a real hit and null
+	/// on any miss — a miss is a normal outcome the caller walks away from, never an exception that
+	/// aborts the walk.
 	/// </summary>
-	private async Task<DownloadedFile> TryFetchAsync(string url, string source, string appid, bool paced, bool requiresAuth, IProgress<double?> progress, CancellationToken ct)
+	private async Task<DownloadedFile> TryFetchAsync(string url, string source, string appid, bool paced, bool requiresAuth, IReadOnlyDictionary<string, string>? headers, IProgress<double?> progress, CancellationToken ct)
 	{
 		for (int attempt = 0; ; attempt++)
 		{
@@ -172,6 +193,16 @@ public class ManifestDownloader
 				{
 					string token = await _auth.GetValidAccessTokenAsync();
 					request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+				}
+				if (headers != null)
+				{
+					foreach ((string key, string value) in headers)
+					{
+						// WithoutValidation: "User-Agent" and "Referer" both have strongly-typed
+						// header properties that reject a raw string on some values, and the
+						// upstream matches on the exact literal it was given.
+						request.Headers.TryAddWithoutValidation(key, value);
+					}
 				}
 				using HttpResponseMessage res = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
 				if (!res.IsSuccessStatusCode)
@@ -215,11 +246,10 @@ public class ManifestDownloader
 	public const string MirrorSourceName = "GabLuchi Mirror";
 
 	/// <summary>
-	/// A keyless upstream that serves a ready-made zip per App ID. Placed immediately after our own
-	/// mirror so a game we already host never costs a third-party request, and ahead of the bulk
-	/// repos because it returns a single small zip instead of a multi-megabyte archive.
+	/// Walftech's open proxy: a full keyed bundle (lua + every pinned manifest) per App ID, tried
+	/// before everything else because one hit answers the whole install.
 	/// </summary>
-	public const string KeylessSourceName = "Manifest Cache (keyless)";
+	public const string WalftechSourceName = "Walftech";
 
 	/// <summary>
 	/// Resolves a manifest through the installed lua, then the local cache, then every free
@@ -241,11 +271,11 @@ public class ManifestDownloader
 			return cached;
 		}
 		string encodedId = ManifestHubCipher.Encode(appid);
-		foreach ((string name, string urlTemplate) in DirectChain)
+		foreach (ChainSource source in DirectChain)
 		{
-			bool paced = urlTemplate.Contains(EncodedIdToken, StringComparison.Ordinal);
-			string url = urlTemplate.Replace(AppIdToken, appid).Replace(EncodedIdToken, encodedId);
-			DownloadedFile file = await TryFetchAsync(url, name, appid, paced, requiresAuth: false, progress, ct);
+			bool paced = source.UrlTemplate.Contains(EncodedIdToken, StringComparison.Ordinal);
+			string url = source.UrlTemplate.Replace(AppIdToken, appid).Replace(EncodedIdToken, encodedId);
+			DownloadedFile file = await TryFetchAsync(url, source.Name, appid, paced, requiresAuth: false, source.Headers, progress, ct);
 			if (file != null)
 			{
 				return file;
@@ -546,7 +576,7 @@ public class ManifestDownloader
 		// at are both gone — with the ciphered token swapped in where the template needs one.
 		bool paced = resolved.Url.Contains(EncodedIdToken, StringComparison.Ordinal);
 		string url = resolved.Url.Replace(AppIdToken, appid).Replace(EncodedIdToken, ManifestHubCipher.Encode(appid));
-		DownloadedFile picked = await TryFetchAsync(url, source, appid, paced, resolved.RequiresAuth, progress, ct);
+		DownloadedFile picked = await TryFetchAsync(url, source, appid, paced, resolved.RequiresAuth, resolved.Headers, progress, ct);
 		if (picked != null)
 		{
 			return picked;
@@ -554,15 +584,15 @@ public class ManifestDownloader
 		// Miss: walk every other free source instead of failing the whole add on one dead answer.
 		// The picked source itself is skipped — it was already tried above.
 		string encodedId = ManifestHubCipher.Encode(appid);
-		foreach ((string name, string urlTemplate) in DirectChain)
+		foreach (ChainSource chainSource in DirectChain)
 		{
-			if (string.Equals(urlTemplate, resolved.Url, StringComparison.OrdinalIgnoreCase))
+			if (string.Equals(chainSource.UrlTemplate, resolved.Url, StringComparison.OrdinalIgnoreCase))
 			{
 				continue;
 			}
-			bool chainPaced = urlTemplate.Contains(EncodedIdToken, StringComparison.Ordinal);
-			string chainUrl = urlTemplate.Replace(AppIdToken, appid).Replace(EncodedIdToken, encodedId);
-			DownloadedFile file = await TryFetchAsync(chainUrl, name, appid, chainPaced, requiresAuth: false, progress, ct);
+			bool chainPaced = chainSource.UrlTemplate.Contains(EncodedIdToken, StringComparison.Ordinal);
+			string chainUrl = chainSource.UrlTemplate.Replace(AppIdToken, appid).Replace(EncodedIdToken, encodedId);
+			DownloadedFile file = await TryFetchAsync(chainUrl, chainSource.Name, appid, chainPaced, requiresAuth: false, chainSource.Headers, progress, ct);
 			if (file != null)
 			{
 				return file;
@@ -678,17 +708,17 @@ public class ManifestDownloader
 			{
 			}
 		}
-		// The crack-backed set: our own mirror, the keyless luagen, ManifestHub's cipher-gated
-		// library, EQhub for games those databases have not caught up with yet, and Sushi as the
-		// bulk fallback. The old upstream (Ryuu/Luie on 167.235.229.108) is gone; nothing here
-		// points at it or at the license gate that used to sit in front of it.
+		// The crack-backed set: Walftech's proxy for a full keyed bundle first, our own mirror as
+		// the free fallback, ManifestHub's cipher-gated library, then EQhub for games those
+		// databases have not caught up with yet. The luagen and Sushi endpoints that used to sit
+		// in this list are gone (connection refused / 404 on every AppID), and the old upstream
+		// (Ryuu/Luie on 167.235.229.108) died before them; nothing here points at any of them.
 		_sources = new List<ApiSource>
 		{
+			new ApiSource(WalftechSourceName, WalftechProxyTemplate, 200, false, WalftechHeaders),
 			new ApiSource(MirrorSourceName, AppConfig.ManifestsMirrorBaseUrl + "/" + AppIdToken + ".zip", 200),
-			new ApiSource(KeylessSourceName, "https://api.luagen.revobd.club/" + AppIdToken + ".zip", 200),
 			new ApiSource("ManifestHub", "https://api.manifesthub.uk/download?id=" + EncodedIdToken + "&src=0", 200),
-			new ApiSource("EQhub", "https://codeload.github.com/CreeperKing3532/EQhub/zip/refs/heads/" + AppIdToken, 200),
-			new ApiSource("Sushi", "https://raw.githubusercontent.com/sushi-dev55-alt/sushitools-games-repo-alt/refs/heads/main/" + AppIdToken + ".zip", 200)
+			new ApiSource("EQhub", "https://codeload.github.com/CreeperKing3532/EQhub/zip/refs/heads/" + AppIdToken, 200)
 		};
 	}
 }

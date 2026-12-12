@@ -69,6 +69,7 @@ public partial class App : Application
 			services.AddSingleton<GabLuchiApiClient>();
 			services.AddSingleton<ManifestDownloader>();
 			services.AddSingleton<FixRepository>();
+			services.AddSingleton<WalftechFixService>();
 			services.AddSingleton<HubcapService>();
 			services.AddSingleton<ManifestPreCacheService>();
 			services.AddSingleton<UpdateService>();

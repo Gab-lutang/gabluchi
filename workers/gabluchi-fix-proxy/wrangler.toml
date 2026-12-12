@@ -1,0 +1,9 @@
+name = "gabluchi-fix-proxy"
+main = "index.js"
+compatibility_date = "2024-01-01"
+
+# Per-user daily download meter + the rotated lua.tools session pair. The session lives only
+# here — never in any client binary — so a reverse-engineered exe yields nothing but a URL.
+[[kv_namespaces]]
+binding = "KV"
+id = "5d6cbc85004341909c993ec111fd40b9"

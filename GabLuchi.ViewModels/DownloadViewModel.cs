@@ -1346,9 +1346,10 @@ public class DownloadViewModel : ObservableObject
 		bool wasCached = _manifestDownloader.IsCached(id);
 		try
 		{
-			// Chain order is our own mirror, the keyless luagen, ManifestHub, EQhub, then Sushi,
-			// with the installed lua and the local cache consulted before any of them. A source that
-			// answers 200 with no depot key is a miss, not a success: the game would not unlock.
+			// Chain order is Walftech's proxy (full bundle: lua + manifests), our own mirror,
+			// ManifestHub, then EQhub, with the installed lua and the local cache consulted before
+			// any of them. A source that answers 200 with no depot key is a miss, not a success:
+			// the game would not unlock.
 			DownloadedFile zip = await _manifestDownloader.DownloadManifestChainAsync(id, Details?.Name, null);
 			LastDownload = zip;
 			_upgradePending = false;
