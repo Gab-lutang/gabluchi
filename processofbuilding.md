@@ -127,7 +127,7 @@ gh release create vX.X.X --repo Gab-lutang/gabluchi --title "vX.X.X" --notes "..
 $expected = 6   # must equal the number of files you uploaded
 $scanStart = Get-Date
 $count = 0
-until ($count -ge $expected) {
+while ($count -lt $expected) {
     Start-Sleep -Seconds 30
     $count = [int](gh api "/repos/Gab-lutang/gabluchi/releases/tags/v$VER" --jq '.assets | length')
     Write-Host "embedded assets: $count / $expected"
@@ -345,10 +345,11 @@ gh release create v$VER --repo Gab-lutang/gabluchi --title "v$VER" --notes "..."
   "Releases\assets.win.json"
 
 # === VISIBILITY GATE (wait until REST index embeds the assets) ===
+# NOTE: PowerShell 5.1 has no `until` keyword — use `while` (this bit us on the 2.0.0 ship)
 $expected = 6
 $scanStart = Get-Date
 $count = 0
-until ($count -ge $expected) {
+while ($count -lt $expected) {
     Start-Sleep -Seconds 30
     $count = [int](gh api "/repos/Gab-lutang/gabluchi/releases/tags/v$VER" --jq '.assets | length')
     Write-Host "embedded assets: $count / $expected"
